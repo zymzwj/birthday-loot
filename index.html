@@ -248,8 +248,7 @@ const ITEMS=[
 ];
 const FREE=[];
 
-/* Shared state lives in Firestore. Claims are anonymous: a claim row holds only the item and an anonymous device uid;
-   nicknames appear only in the activity log. Single items use the item id as the row id, so a second claim is refused by the rules. */
+/* Shared state lives in Firestore. Gift cards never show who claimed them; nicknames appear only in the activity log. Single items use the item id as the row id, so a second claim is refused by the rules. */
 const S={open:null,ready:false,uid:null,rows:[],log:[],
   claims:Object.fromEntries(ITEMS.map(i=>[i.id,{n:0,mine:false}])),
   free:Object.fromEntries(FREE.map(f=>[f.id,{n:0,mine:false}]))};
@@ -258,15 +257,13 @@ const ALL=[...ITEMS.map(i=>({id:i.id,name:i.name,single:i.kind==='single'})),...
 const LOCAL=['localhost','127.0.0.1'].includes(location.hostname);
 const app=initializeApp(LOCAL?{apiKey:'demo-key',projectId:'demo-bday'}:FIREBASE_CONFIG),auth=getAuth(app),db=getFirestore(app);
 if(LOCAL){connectAuthEmulator(auth,'http://127.0.0.1:9199',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8089)}
-/* each nickname on this device gets its own random tag, so switching nickname switches whose claims are "mine" */
-const TAG_KEY='bday-tags';
-function tagFor(n){let m={};try{m=JSON.parse(localStorage.getItem(TAG_KEY)||'{}')}catch(e){}
-  if(!m[n]){m[n]=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem(TAG_KEY,JSON.stringify(m))}catch(e){}}
-  return m[n]}
-const rowId=a=>a.single?a.id:a.id+'__'+S.uid+'__'+tagFor(NICK);
+/* the nickname is the account: claims are stored under a normalized nickname, so the same nickname sees and can cancel
+   its claims from any browser or device. Cards still never show who claimed what. */
+const ownerKey=()=>NICK.trim().toLowerCase().replace(/\//g,'／');
+const rowId=a=>a.single?a.id:a.id+'__'+ownerKey();
 function tally(){
   for(const a of ALL){const t=S.claims[a.id]||S.free[a.id];
-    const mine=S.rows.filter(r=>r.item===a.id);t.n=mine.length;t.mine=mine.some(r=>r.uid===S.uid&&r.tag===tagFor(NICK))}
+    const mine=S.rows.filter(r=>r.item===a.id);t.n=mine.length;t.mine=mine.some(r=>r.owner===ownerKey())}
 }
 function note(t,bad){const n=$('note');n.textContent='// '+t;n.style.color=bad?'var(--warn)':''}
 let busy=false;
@@ -274,7 +271,7 @@ async function act(id,on){
   const a=ALL.find(x=>x.id===id);if(!a||!S.uid||busy)return;busy=true;render();
   const item=ITEMS.find(i=>i.id===id);
   try{
-    if(on){await setDoc(doc(db,'claims',rowId(a)),{uid:S.uid,item:a.id,tag:tagFor(NICK),ts:serverTimestamp()});
+    if(on){await setDoc(doc(db,'claims',rowId(a)),{uid:S.uid,item:a.id,owner:ownerKey(),ts:serverTimestamp()});
       await addDoc(collection(db,'log'),{nick:NICK||'有人',verb:item?(a.single?'认领了':'加入了'):'选了',what:a.name,ts:serverTimestamp()})}
     else{await deleteDoc(doc(db,'claims',rowId(a)));
       if(item)await addDoc(collection(db,'log'),{nick:NICK||'有人',verb:a.single?'取消认领了':'退出了',what:a.name,ts:serverTimestamp()})}
