@@ -11,7 +11,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'item', 'ts'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.ts == request.time
-        && ((request.resource.data.item in ['buffalo', 'monkey', 'charger', 'bartools', 'ice', 'glencairn']
+        && ((request.resource.data.item in ['buffalo', 'monkey', 'bartools', 'ice', 'glencairn']
               && id == request.resource.data.item)
           || (request.resource.data.item in ['claude', 'any']
               && id == request.resource.data.item + '__' + request.auth.uid));

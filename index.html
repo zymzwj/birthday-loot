@@ -195,7 +195,7 @@ button,input{font:inherit;color:inherit}
         <h1><small>&gt; PLAYER.BIRTHDAY_EVENT</small><span class="glitch" data-t="寿星装备栏">寿星装备栏</span></h1>
         <div class="player">
           <div>PLAYER <b id="hello">—</b></div>
-          <div>DATE <b>12/25（暂定）</b> · 地点 <b>Kevin&amp;Alicia家</b></div>
+          <div>DATE <b>12/25</b> · 地点 <b>Kevin&amp;Alicia家</b></div>
           <div>倒计时 <b id="cd">--</b></div>
           <div>已认领 <b id="xpText">0/3</b></div>
           <div class="xp"><i id="xpBar" style="width:0%"></i></div>
@@ -234,10 +234,6 @@ const ITEMS=[
    why:'每天都在用它学东西、写代码，是我用得最多的工具。',
    stats:[['学习效率','+∞'],['代码 bug','-50%'],['在线时长','24/7']],
    btn:'我也要送',icon:'ai',link:'https://www.apple.com/shop/gift-cards',linkText:'买 Apple Gift Card ↗'},
-  {id:'charger',rar:'rare',rl:'RARE · 稀有',name:'Anker Nano 100W 快充头',price:'$34.49',was:'$45.99',kind:'single',
-   why:'出门只想带一个充电头，电脑、手机、耳机一起充。',
-   stats:[['充电功率','+100W'],['同时充电','×3 设备'],['体积','-34%']],
-   btn:'我来送',icon:'bolt',link:'https://www.target.com/s?searchTerm=anker+nano+100w',linkText:'去 Target 看看 ↗'},
   {id:'bartools',rar:'rare',rl:'RARE · 稀有',name:'调酒工具套装',price:'款式待定',kind:'single',
    why:'家里一件调酒工具都没有，想开始学调 Old Fashioned 和 Whiskey Sour。',
    stats:[['调酒技能','已解锁'],['包含','摇酒壶 · 量酒器 · 吧勺 · 滤冰器'],['派对气氛','+50']],
@@ -355,7 +351,7 @@ function render(){
 $('mode').onclick=()=>{S.me=!S.me;S.open=null;render()};
 
 /* boot sequence: prints once, the inventory below is already rendered */
-const BOOT=[['> booting birthday.os v1.0 ...',''],['> loading friends list .......... ','<span class="ok">[OK]</span>'],['> decrypting wishlist ........... ','<span class="ok">[DONE]</span>'],['> scanning loot table ............ ','<span class="hl">[7 ITEMS + 随意]</span>'],['> ready. 挑一件装备吧 ',''] ];
+const BOOT=[['> booting birthday.os v1.0 ...',''],['> loading friends list .......... ','<span class="ok">[OK]</span>'],['> decrypting wishlist ........... ','<span class="ok">[DONE]</span>'],['> scanning loot table ............ ','<span class="hl">[6 ITEMS + 随意]</span>'],['> ready. 挑一件装备吧 ',''] ];
 function boot(){const el=$('boot');
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.innerHTML=BOOT.map(([a,b])=>esc(a)+b).join('\n')+'<span class="cur"></span>';return}
   let li=0,ci=0,out='';
