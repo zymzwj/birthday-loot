@@ -203,8 +203,7 @@ button,input{font:inherit;color:inherit}
       <div class="cmd">netrunner@birthday:~$ <b>inventory --list --sort=rarity</b></div>
       <div class="inv" id="inv"></div>
 
-      <div class="cmd">netrunner@birthday:~$ <b>side-quest --any</b> <span style="color:var(--muted)"># 随意，不限人数</span></div>
-      <div class="freeRow" id="free"></div>
+      <div id="free" hidden></div>
 
       <div class="log" id="log" aria-label="动态记录"></div>
       <p class="note" id="note">// 正在连接服务器 ...</p>
@@ -230,6 +229,10 @@ const ITEMS=[
    why:'每天都在用它学东西、写代码，是我用得最多的工具。',
    stats:[['学习效率','+∞'],['代码 bug','-50%'],['在线时长','24/7']],
    btn:'我也要送',icon:'ai',link:'https://www.apple.com/shop/gift-cards',linkText:'买 Apple Gift Card ↗'},
+  {id:'mystery',rar:'epic',rl:'EPIC · 史诗',name:'神秘礼物',price:'已经买好了？点这里就行',kind:'multi',unit:'份神秘礼物',
+   why:'不在清单上也没关系，你挑的我都喜欢。点一下，大家就知道你已经准备好了。',
+   stats:[['惊喜程度','???'],['开箱期待','MAX'],['剧透','0']],
+   btn:'我已备好',icon:'gift',link:null},
   {id:'glencairn',rar:'rare',rl:'RARE · 稀有',name:'格兰凯恩威士忌杯',price:'一对就好',kind:'single',
    why:'纯饮 Buffalo Trace 的时候，想好好闻一闻它的香气。',
    stats:[['香气浓度','+70'],['品鉴等级','专业'],['适用','纯饮']],
@@ -243,7 +246,7 @@ const ITEMS=[
    stats:[['融化速度','超慢'],['酒的风味','完整保留'],['仪式感','+50']],
    btn:'我来送',icon:'ice',link:null}
 ];
-const FREE=[{id:'any',n:'随意',d:'不在清单上也没关系，送什么都好'}];
+const FREE=[];
 
 /* Shared state lives in Firestore. Claims are anonymous: a claim row holds only the item and an anonymous device uid;
    nicknames appear only in the activity log. Single items use the item id as the row id, so a second claim is refused by the rules. */
@@ -297,6 +300,7 @@ const ICONS={
   glass:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M10 12h28l-3 30H13z"/><path d="M12 26h24"/><rect x="18" y="28" width="10" height="9" rx="2"/></svg>',
   can:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M14 10h20v32a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2z"/><path d="M16 6h16v4H16z"/><path d="M14 18h20M14 36h20"/><path d="M20 24v6M24 23v8M28 24v6"/></svg>',
   tulip:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M18 6h12c0 6 6 10 6 18 0 6-5 10-12 10s-12-4-12-10c0-8 6-12 6-18z"/><path d="M14 25h20"/><path d="M20 34l-1 6h10l-1-6"/><path d="M15 42h18"/></svg>',
+  gift:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><rect x="8" y="18" width="32" height="8"/><path d="M11 26v16h26V26"/><path d="M24 18v24"/><path d="M24 18c-3-6-11-8-11-3s8 3 11 3c3 0 11 2 11-3s-8-3-11 3z"/></svg>',
   bolt:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><rect x="12" y="12" width="24" height="30" rx="3"/><path d="M19 12V5M29 12V5"/><path d="M26 18l-6 9h6l-4 8"/></svg>'
 };
 const $=i=>document.getElementById(i);
@@ -312,7 +316,7 @@ function render(){
     const c=S.claims[it.id],single=it.kind==='single',taken=single&&c.n>0,open=S.open===it.id;
     let status;
     if(single)status=taken?(c.mine?`<span class="tag">&gt; 你已认领这件 ✓</span>`:`<span class="none">&gt; 已有人认领，换一件吧</span>`):`<span class="none">&gt; 还没人认领_</span>`;
-    else status=c.n?`<span class="tag">&gt; 已有 ${c.n} 份心意${c.mine?'，包括你的 ✓':''}</span>`:`<span class="none">&gt; 还没人加入_</span>`;
+    else status=c.n?`<span class="tag">&gt; 已有 ${c.n} ${it.unit||'份心意'}${c.mine?'，包括你的 ✓':''}</span>`:`<span class="none">&gt; 还没人加入_</span>`;
     let act='';
     if(S.ready){
       if(open)act=`<div class="prompt"><label style="flex:1">&gt; 确认${single?'认领':'加入'}「${it.name}」？</label><button class="btn" data-ok="${it.id}">ENTER</button><button class="btn sub" data-x>ESC</button></div>`;
@@ -346,7 +350,7 @@ function render(){
 }
 
 /* boot sequence: prints once, the inventory below is already rendered */
-const BOOT=[['> booting birthday.os v1.0 ...',''],['> loading friends list .......... ','<span class="ok">[OK]</span>'],['> decrypting wishlist ........... ','<span class="ok">[DONE]</span>'],['> scanning loot table ............ ','<span class="hl">[6 ITEMS + 随意]</span>'],['> ready. 挑一件装备吧 ',''] ];
+const BOOT=[['> booting birthday.os v1.0 ...',''],['> loading friends list .......... ','<span class="ok">[OK]</span>'],['> decrypting wishlist ........... ','<span class="ok">[DONE]</span>'],['> scanning loot table ............ ','<span class="hl">[7 ITEMS]</span>'],['> ready. 挑一件装备吧 ',''] ];
 function boot(){const el=$('boot');
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.innerHTML=BOOT.map(([a,b])=>esc(a)+b).join('\n')+'<span class="cur"></span>';return}
   let li=0,ci=0,out='';
