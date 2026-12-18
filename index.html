@@ -376,6 +376,7 @@ function enter(){
   $('gate').hidden=true;$('main').hidden=false;$('hello').textContent=NICK;
   BOOT[BOOT.length-1]=['> welcome, '+NICK+'. 挑一件装备吧 ',''];
   if(!booted){booted=true;boot()}
+  else $('boot').innerHTML=BOOT.map(([a,b])=>esc(a)+b).join('\n')+'<span class="cur"></span>';
 }
 /* blue 0/1 digital rain behind the login window */
 const RAIN=(()=>{const c=$('rain'),x=c.getContext('2d'),FS=14,CW=11,PER=2,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
