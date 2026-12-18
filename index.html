@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>寿星装备终端</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=VT323&family=Share+Tech+Mono&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+/* Layout: a CRT terminal session. The boot log types in at the top, then `inventory --list` prints the birthday person's gear as rarity-coded equipment cards; an activity log tails at the bottom. Single deliberate dark look. */
+:root{
+  color-scheme:dark;
+  --bg:#03060D; --panel:#07101D; --panel2:#0B1728; --line:#18304F;
+  --g:#4DA8FF; --g-dim:#2E6CAE; --g-faint:#10264A; --fg:#DDEBFF; --muted:#8AA6C8;
+  --glow:rgba(77,168,255,.55); --glow-soft:rgba(77,168,255,.22); --on-c:#050B16;
+  --mythic:#FFD54A; --common:#A7B4C6; --rare:#3FE0F0; --epic:#B58CFF; --legend:#FF8A3D; --warn:#FF6B5C;
+  --f-mono:"Share Tech Mono",ui-monospace,Menlo,monospace;
+  --f-big:"VT323",ui-monospace,monospace;
+  --f-cn:"ZCOOL QingKe HuangYou","Noto Sans SC","PingFang SC",sans-serif;
+  --f-body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 64px}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:40;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.55))}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto}
+
+/* window chrome */
+.win{border:1px solid var(--line);background:var(--panel);border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px rgba(77,168,255,.05),0 0 60px rgba(77,168,255,.08)}
+.chrome{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--panel2);font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--g-faint);display:block}
+.dots i:first-child{background:var(--warn)}.dots i:nth-child(2){background:var(--legend)}.dots i:nth-child(3){background:var(--g)}
+.chrome .t{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mode{border:1px solid var(--g-dim);background:none;border-radius:4px;padding:2px 8px;font-family:var(--f-mono);font-size:12px;cursor:pointer;color:var(--g)}
+.mode:hover{background:var(--g-faint)}
+.body{padding:22px clamp(14px,3vw,28px) 26px;font-family:var(--f-mono)}
+
+/* boot */
+.boot{color:var(--g-dim);font-size:13.5px;min-height:7.4em;white-space:pre-wrap}
+.boot .ok{color:var(--g)}
+.boot .hl{color:var(--legend)}
+.cur{display:inline-block;width:.6em;height:1.05em;background:var(--g);vertical-align:-.15em;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* hero */
+.hero{margin:18px 0 6px;display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.hero h1{font-family:var(--f-cn);font-weight:400;font-size:clamp(38px,8vw,64px);line-height:1;margin:0;color:var(--g);
+  text-shadow:0 0 8px var(--glow),0 0 26px var(--glow-soft)}
+.hero h1 small{display:block;font-family:var(--f-big);font-size:.42em;letter-spacing:.12em;color:var(--g-dim);text-shadow:none;margin-bottom:6px}
+.glitch{position:relative;display:inline-block}
+.glitch::before,.glitch::after{content:attr(data-t);position:absolute;inset:0;pointer-events:none}
+.glitch::before{color:var(--warn);clip-path:inset(0 0 62% 0);transform:translate(-2px,0);opacity:.7;animation:g1 3.4s infinite steps(1)}
+.glitch::after{color:var(--rare);clip-path:inset(58% 0 0 0);transform:translate(2px,0);opacity:.7;animation:g2 2.9s infinite steps(1)}
+@keyframes g1{0%,92%{transform:none;opacity:0}93%{transform:translate(-3px,-1px);opacity:.8}96%{transform:translate(2px,1px)}}
+@keyframes g2{0%,88%{transform:none;opacity:0}89%{transform:translate(3px,1px);opacity:.8}94%{transform:translate(-2px,0)}}
+.player{font-size:13px;color:var(--muted);text-align:right;line-height:1.7}
+.player b{color:var(--fg);font-weight:400}
+.xp{width:200px;max-width:100%;height:8px;border:1px solid var(--g-dim);padding:1px;margin-top:4px;margin-left:auto}
+.xp i{display:block;height:100%;background:var(--g);box-shadow:0 0 8px var(--g);transition:width .5s}
+.intro{font-family:var(--f-body);color:var(--muted);max-width:40em;margin:10px 0 0}
+.secret{margin-top:14px;border:1px dashed var(--warn);color:var(--warn);padding:10px 14px;font-size:13.5px}
+
+.cmd{margin:28px 0 12px;font-size:14px;color:var(--g-dim)}
+.cmd b{color:var(--g);font-weight:400}
+
+/* inventory */
+.inv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.item{--c:var(--common);position:relative;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 9%,var(--panel)) 0%,var(--panel) 55%);
+  border:1px solid color-mix(in srgb,var(--c) 45%,transparent);padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0;
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+.item::before{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:var(--c);box-shadow:0 0 12px var(--c)}
+.item.rare{--c:var(--rare)}.item.epic{--c:var(--epic)}.item.legend{--c:var(--legend)}
+.item.legend{animation:pulse 3.2s ease-in-out infinite}
+.item.mythic{--c:var(--mythic);border:1px solid var(--mythic);background:linear-gradient(180deg,rgba(255,213,74,.16) 0%,var(--panel) 62%);box-shadow:inset 0 0 44px rgba(255,213,74,.14)}
+.item.mythic::before{height:4px;background:linear-gradient(90deg,#FFB627,#FFF1B8,#FFD54A,#FFB627);box-shadow:0 0 18px var(--mythic)}
+.item.mythic::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,238,170,.20) 50%,transparent 62%);background-size:260% 100%;animation:shine 3.8s linear infinite}
+@keyframes shine{from{background-position:160% 0}to{background-position:-100% 0}}
+.item.mythic .rar{font-size:12px;letter-spacing:.26em;background:linear-gradient(90deg,#FFE58A,#FFB627,#FFF6D2,#FFB627,#FFE58A);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
+.item.mythic h3{color:#FFE9A8;text-shadow:0 0 12px rgba(255,213,74,.55)}
+.item.mythic .icon{border-color:var(--mythic);box-shadow:0 0 16px rgba(255,213,74,.35)}
+@keyframes pulse{50%{border-color:var(--legend);box-shadow:inset 0 0 30px rgba(255,138,61,.14)}}
+.ihead{display:flex;gap:14px;align-items:flex-start}
+.icon{flex:0 0 64px;height:64px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);display:grid;place-items:center;background:rgba(0,0,0,.35)}
+.icon svg{width:44px;height:44px}
+.rar{font-size:11px;letter-spacing:.22em;color:var(--c)}
+.item h3{font-family:var(--f-body);font-size:18px;font-weight:700;margin:2px 0 0;line-height:1.35;color:#fff}
+.price{font-size:13px;color:var(--muted)}
+.price s{opacity:.6;margin-left:6px}
+.why{font-family:var(--f-body);font-size:14px;color:var(--fg);border-left:2px solid var(--c);padding:2px 0 2px 10px;margin:0;border-radius:0}
+.stats{font-size:13px;display:grid;gap:3px;padding:10px 12px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+.stats div{display:flex;justify-content:space-between;gap:10px}
+.stats span{color:var(--muted)}
+.stats b{font-weight:400;color:var(--g)}
+.party{display:flex;flex-wrap:wrap;gap:6px;min-height:26px;align-items:center;font-size:13px}
+.party .tag{border:1px solid var(--c);color:var(--c);padding:1px 8px}
+.party .none{color:var(--g-dim)}
+.party .enc{color:var(--warn);letter-spacing:.1em}
+.act{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:auto}
+.btn:disabled{opacity:.45;cursor:wait}
+.btn{border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);padding:7px 14px;cursor:pointer;
+  font-family:var(--f-mono);font-size:14px;letter-spacing:.04em;transition:background .15s,color .15s}
+.btn:hover{background:var(--c);color:var(--on-c)}
+.btn.sub{border-color:var(--line);background:none;color:var(--muted)}
+.btn.sub:hover{background:var(--g-faint);color:var(--fg)}
+.lnk{color:var(--muted);font-size:13px;text-decoration:none;border-bottom:1px dashed var(--g-dim)}
+.lnk:hover{color:var(--g)}
+.prompt{display:flex;align-items:center;gap:8px;border:1px solid var(--c);padding:6px 10px;background:rgba(0,0,0,.45);width:100%}
+.prompt label{color:var(--c);white-space:nowrap;font-size:13px}
+.prompt input{flex:1;min-width:0;background:none;border:0;outline:none;font-family:var(--f-mono);font-size:15px;color:#fff;caret-color:var(--g)}
+.err{color:var(--warn);font-size:12px;width:100%}
+.stamp{position:absolute;right:16px;top:16px;font-family:var(--f-big);font-size:22px;letter-spacing:.08em;color:var(--c);border:1px solid var(--c);padding:0 8px;line-height:1.3;transform:rotate(4deg);background:rgba(0,0,0,.5);text-shadow:0 0 8px var(--c)}
+.item.wide{grid-column:1/-1}
+
+/* free options */
+.freeRow{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.free{border:1px solid var(--line);padding:12px;background:rgba(0,0,0,.25);display:flex;flex-direction:column;gap:6px;min-width:0}
+.free .n{font-family:var(--f-body);font-weight:500;color:#fff}
+.free .d{font-size:12px;color:var(--muted);font-family:var(--f-body)}
+.free .row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;gap:8px}
+.free .cnt{font-size:12px;color:var(--g-dim)}
+.free .btn{padding:3px 10px;font-size:12px}
+.free .btn[aria-pressed="true"]{background:var(--c);color:var(--on-c)}
+
+/* log */
+.log{margin-top:28px;border-top:1px dashed var(--line);padding-top:14px;font-size:13px;color:var(--g-dim);max-height:180px;overflow:auto}
+.log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log .who{color:var(--g)}
+.log .what{color:var(--fg)}
+.note{font-size:12px;color:var(--g-dim);margin-top:16px;font-family:var(--f-mono)}
+
+.gate{min-height:calc(100vh - 90px);display:grid;place-items:center}
+.gate .win{position:relative;z-index:1;width:100%;max-width:540px;background:rgba(7,16,29,.86);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  border-color:color-mix(in srgb,var(--g) 45%,transparent);box-shadow:0 0 0 1px rgba(77,168,255,.12),0 0 80px rgba(77,168,255,.22),0 30px 80px rgba(0,0,0,.6)}
+#rain{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.gate .login{box-shadow:0 0 18px rgba(77,168,255,.25),inset 0 0 18px rgba(77,168,255,.08);animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 30px rgba(77,168,255,.45),inset 0 0 22px rgba(77,168,255,.14)}}
+.gate .granted{color:var(--legend);text-shadow:0 0 10px rgba(255,138,61,.7)}
+.gate h2{font-family:var(--f-cn);font-weight:400;font-size:clamp(28px,6vw,40px);line-height:1.1;margin:14px 0 18px;color:var(--g);text-shadow:0 0 8px var(--glow)}
+.login{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--g);padding:8px 10px;background:rgba(0,0,0,.4)}
+.login label{color:var(--g);white-space:nowrap}
+.login input{flex:1 1 140px;min-width:0;background:none;border:0;outline:none;color:#fff;font-family:var(--f-mono);font-size:16px;caret-color:var(--g)}
+.login .btn{--c:var(--g)}
+.gate .err{display:block;margin-top:8px}
+.gate .fine{font-family:var(--f-body);font-size:13px;color:var(--muted);margin:14px 0 0}
+@media (max-width:700px){
+  .inv,.freeRow{grid-template-columns:1fr}
+  .player{text-align:left}.xp{margin-left:0}
+  .stamp{position:static;display:inline-block;align-self:flex-start;transform:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate" hidden>
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <div class="win">
+    <div class="chrome">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="t">birthday.os — login</div>
+    </div>
+    <div class="body">
+      <div class="boot" id="gateLog" style="min-height:0">birthday.os v1.0 · secure terminal
+&gt; 身份验证中 ...</div>
+      <h2>先告诉我你的昵称</h2>
+      <form class="login" id="loginForm" novalidate>
+        <label for="nick">&gt; 昵称:</label>
+        <input id="nick" maxlength="16" autocomplete="off" placeholder="比如 三分王、夜猫子">
+        <button class="btn" type="submit">ENTER</button>
+      </form>
+      <span class="err" id="nickErr" hidden></span>
+      <p class="fine">请用昵称，不要用真名。你的昵称会出现在底部的动态记录里，比如“三分王 认领了 快充头”。</p>
+    </div>
+  </div>
+</div>
+<div class="wrap" id="main">
+  <div class="win">
+    <div class="chrome">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="t">netrunner@birthday: ~/inventory</div>
+      <button class="mode" id="relog" type="button">换昵称</button>
+      <button class="mode" id="mode" type="button">寿星模式</button>
+    </div>
+    <div class="body">
+      <div class="boot" id="boot" aria-live="off"></div>
+
+      <div class="hero">
+        <h1><small>&gt; PLAYER.BIRTHDAY_EVENT</small><span class="glitch" data-t="寿星装备栏">寿星装备栏</span></h1>
+        <div class="player">
+          <div>PLAYER <b id="hello">—</b></div>
+          <div>DATE <b>12/19（暂定）</b> · 地点 <b>待定</b></div>
+          <div>倒计时 <b id="cd">--</b></div>
+          <div>已认领 <b id="xpText">0/3</b></div>
+          <div class="xp"><i id="xpBar" style="width:0%"></i></div>
+        </div>
+      </div>
+      <p class="intro">嘿，谢谢你们来给我过生日！下面是我想要的装备。挑一件点认领，系统会记下来，大家就不会撞车。</p>
+      <div class="secret" id="secret" hidden>[ENCRYPTED] 寿星模式已开启：谁送了什么都被加密了，生日当天再解密。</div>
+
+      <div class="cmd">netrunner@birthday:~$ <b>inventory --list --sort=rarity</b></div>
+      <div class="inv" id="inv"></div>
+
+      <div class="cmd">netrunner@birthday:~$ <b>side-quest --any</b> <span style="color:var(--muted)"># 随意，不限人数</span></div>
+      <div class="freeRow" id="free"></div>
+
+      <div class="log" id="log" aria-label="动态记录"></div>
+      <p class="note" id="note">// 正在连接服务器 ...</p>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import {getAuth,signInAnonymously,onAuthStateChanged,connectAuthEmulator} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {getFirestore,collection,doc,setDoc,deleteDoc,addDoc,onSnapshot,query,orderBy,limit,serverTimestamp,connectFirestoreEmulator} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+const FIREBASE_CONFIG={/*FIREBASE_CONFIG*/};
+const ITEMS=[
+  {id:'jersey',rar:'mythic',rl:'MYTHIC · 超级金色传说',name:'库里球衣 #30',price:'可以几个人一起认领',kind:'multi',wide:true,
+   why:'库里是我最喜欢的球员，自己打球也想穿他的球衣！',
+   stats:[['三分命中','+30%'],['款式 / 尺码','待定'],['主场氛围','MAX']],
+   btn:'加入合送',icon:'jersey',link:null},
+  {id:'buffalo',rar:'legend',rl:'LEGENDARY · 传说',name:'Buffalo Trace 波本威士忌',price:'有点难买到，在 ABC 总是一到就没货了',kind:'single',
+   why:'上次没抢到，一直惦记着。哪家店有货就帮我带一瓶！',
+   stats:[['掉落率','极低'],['顺滑度','+80'],['找到它的朋友','成就解锁']],
+   btn:'我来送',icon:'bottle',link:null},
+  {id:'claude',rar:'epic',rl:'EPIC · 史诗',name:'Claude 会员基金',price:'送一张 Apple Gift Card 就行，金额随意',kind:'multi',
+   why:'每天都在用它学东西、写代码，是我用得最多的工具。',
+   stats:[['学习效率','+∞'],['代码 bug','-50%'],['在线时长','24/7']],
+   btn:'我也要送',icon:'ai',link:'https://www.apple.com/shop/gift-cards',linkText:'买 Apple Gift Card ↗'},
+  {id:'charger',rar:'rare',rl:'RARE · 稀有',name:'Anker Nano 100W 快充头',price:'$34.49',was:'$45.99',kind:'single',
+   why:'出门只想带一个充电头，电脑、手机、耳机一起充。',
+   stats:[['充电功率','+100W'],['同时充电','×3 设备'],['体积','-34%']],
+   btn:'我来送',icon:'bolt',link:'https://www.target.com/s?searchTerm=anker+nano+100w',linkText:'去 Target 看看 ↗'},
+  {id:'bartools',rar:'rare',rl:'RARE · 稀有',name:'调酒工具套装',price:'款式待定',kind:'single',
+   why:'家里一件调酒工具都没有，想开始学调 Old Fashioned 和 Whiskey Sour。',
+   stats:[['调酒技能','已解锁'],['包含','摇酒壶 · 量酒器 · 吧勺 · 滤冰器'],['派对气氛','+50']],
+   btn:'我来送',icon:'shaker',link:null},
+  {id:'ice',rar:'rare',rl:'RARE · 稀有',name:'冰球模具',price:'款式待定',kind:'single',
+   why:'喝威士忌想配一颗大冰球，化得慢，不会把酒冲淡。',
+   stats:[['融化速度','超慢'],['酒的风味','完整保留'],['仪式感','+50']],
+   btn:'我来送',icon:'ice',link:null},
+  {id:'glencairn',rar:'rare',rl:'RARE · 稀有',name:'格兰凯恩威士忌杯',price:'一对就好',kind:'single',
+   why:'纯饮 Buffalo Trace 的时候，想好好闻一闻它的香气。',
+   stats:[['香气浓度','+70'],['品鉴等级','专业'],['适用','纯饮']],
+   btn:'我来送',icon:'tulip',link:'https://a.co/d/0642lV63',linkText:'去 Amazon 看看 ↗'},
+  {id:'colster',rar:'rare',rl:'RARE · 稀有',name:'YETI Rambler Colster',price:'款式待定',kind:'single',
+   why:'打完球、烧烤的时候，罐装饮料能一直保持冰的。',
+   stats:[['保冷时长','+∞'],['手汗','免疫'],['球场续航','+1 罐']],
+   btn:'我来送',icon:'can',link:null}
+];
+const FREE=[{id:'any',n:'随意',d:'不在清单上也没关系，送什么都好'}];
+
+/* Shared state lives in Firestore. Claims are anonymous: a claim row holds only the item and an anonymous device uid;
+   nicknames appear only in the activity log. Single items use the item id as the row id, so a second claim is refused by the rules. */
+const S={me:false,open:null,ready:false,uid:null,rows:[],log:[],
+  claims:Object.fromEntries(ITEMS.map(i=>[i.id,{n:0,mine:false}])),
+  free:Object.fromEntries(FREE.map(f=>[f.id,{n:0,mine:false}]))};
+const ALL=[...ITEMS.map(i=>({id:i.id,name:i.name,single:i.kind==='single'})),...FREE.map(f=>({id:f.id,name:f.n,single:false}))];
+/* on localhost the page talks to the Firebase emulators instead of the real project */
+const LOCAL=['localhost','127.0.0.1'].includes(location.hostname);
+const app=initializeApp(LOCAL?{apiKey:'demo-key',projectId:'demo-bday'}:FIREBASE_CONFIG),auth=getAuth(app),db=getFirestore(app);
+if(LOCAL){connectAuthEmulator(auth,'http://127.0.0.1:9199',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8089)}
+const rowId=a=>a.single?a.id:a.id+'__'+S.uid;
+function tally(){
+  for(const a of ALL){const t=S.claims[a.id]||S.free[a.id];
+    const mine=S.rows.filter(r=>r.item===a.id);t.n=mine.length;t.mine=mine.some(r=>r.uid===S.uid)}
+}
+function note(t,bad){const n=$('note');n.textContent='// '+t;n.style.color=bad?'var(--warn)':''}
+let busy=false;
+async function act(id,on){
+  const a=ALL.find(x=>x.id===id);if(!a||!S.uid||busy)return;busy=true;render();
+  const item=ITEMS.find(i=>i.id===id);
+  try{
+    if(on){await setDoc(doc(db,'claims',rowId(a)),{uid:S.uid,item:a.id,ts:serverTimestamp()});
+      await addDoc(collection(db,'log'),{nick:NICK||'有人',verb:item?(a.single?'认领了':'加入了'):'选了',what:a.name,ts:serverTimestamp()})}
+    else{await deleteDoc(doc(db,'claims',rowId(a)));
+      if(item)await addDoc(collection(db,'log'),{nick:NICK||'有人',verb:a.single?'取消认领了':'退出了',what:a.name,ts:serverTimestamp()})}
+  }catch(e){console.error(e);note(on&&a.single?'这件刚被别人认领了，换一件吧':'没保存成功，刷新一下再试',true)}
+  busy=false;render();
+}
+const failT=setTimeout(()=>{if(!S.ready)note('连不上服务器，刷新一下试试',true)},10000);
+onAuthStateChanged(auth,u=>{if(!u)return;S.uid=u.uid;
+  onSnapshot(collection(db,'claims'),snap=>{S.rows=snap.docs.map(d=>d.data());S.ready=true;clearTimeout(failT);
+    note('已连接 · 认领实时同步');tally();render()},e=>{console.error(e);note('读取失败，刷新一下试试',true)});
+  onSnapshot(query(collection(db,'log'),orderBy('ts','desc'),limit(30)),snap=>{
+    S.log=snap.docs.map(d=>d.data()).filter(r=>r.nick).map(r=>[r.nick,r.verb,r.what]).reverse();render()},e=>console.error(e));
+});
+signInAnonymously(auth).catch(e=>{console.error(e);note('连不上服务器，刷新一下试试',true)});
+
+const ICONS={
+  ai:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="10" y="10" width="28" height="28"/><path d="M18 30l6-12 6 12M20.5 25h7"/><path d="M16 4v6M24 4v6M32 4v6M16 38v6M24 38v6M32 38v6M4 16h6M4 24h6M4 32h6M38 16h6M38 24h6M38 32h6"/></svg>',
+  jersey:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M17 5c1 4 4 6 7 6s6-2 7-6l7 3v10l-5 2v23H15V20l-5-2V8z"/><text x="24" y="35" text-anchor="middle" font-family="VT323,monospace" font-size="15" fill="currentColor" stroke="none">30</text></svg>',
+  stand:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M10 26l20-14 4 6-20 14z"/><path d="M14 22l2 3M18 19l2 3M22 16l2 3"/><path d="M24 26l8 16M34 18l6 24M8 42h36"/></svg>',
+  bottle:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M20 4h8v8c0 3 6 5 6 11v19a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2V23c0-6 6-8 6-11z"/><path d="M14 26h20v12H14z"/><path d="M19 32h10"/></svg>',
+  shaker:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M15 18h18l-3 26H18z"/><path d="M16 18l2-6h12l2 6"/><path d="M21 12V7a3 3 0 0 1 6 0v5"/><path d="M17 28h14"/></svg>',
+  ice:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><circle cx="24" cy="24" r="15"/><path d="M15 19c3-5 8-7 13-6"/><path d="M9 24h30" stroke-dasharray="3 3"/></svg>',
+  glass:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M10 12h28l-3 30H13z"/><path d="M12 26h24"/><rect x="18" y="28" width="10" height="9" rx="2"/></svg>',
+  can:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M14 10h20v32a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2z"/><path d="M16 6h16v4H16z"/><path d="M14 18h20M14 36h20"/><path d="M20 24v6M24 23v8M28 24v6"/></svg>',
+  tulip:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M18 6h12c0 6 6 10 6 18 0 6-5 10-12 10s-12-4-12-10c0-8 6-12 6-18z"/><path d="M14 25h20"/><path d="M20 34l-1 6h10l-1-6"/><path d="M15 42h18"/></svg>',
+  bolt:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><rect x="12" y="12" width="24" height="30" rx="3"/><path d="M19 12V5M29 12V5"/><path d="M26 18l-6 9h6l-4 8"/></svg>'
+};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const scramble=n=>Array.from({length:n},()=>'█▓▒░#%&@'[Math.random()*8|0]).join('');
+
+function render(){
+  const me=S.me;
+  $('mode').textContent=me?'退出寿星模式':'寿星模式';
+  $('secret').hidden=!me;
+  const done=ITEMS.filter(it=>S.claims[it.id].n).length;
+  $('xpText').textContent=me?'???':done+'/'+ITEMS.length;
+  $('xpBar').style.width=(me?0:Math.round(done/ITEMS.length*100))+'%';
+
+  const nw=ITEMS.filter(i=>!i.wide),lone=nw.length%2?nw[nw.length-1].id:null;
+  $('inv').innerHTML=ITEMS.map(it=>{
+    const c=S.claims[it.id],single=it.kind==='single',taken=single&&c.n>0,open=S.open===it.id&&!me;
+    let status;
+    if(me)status=c.n?`<span class="enc">[${scramble(8)}]</span>`:`<span class="none">&gt; 还没人认领</span>`;
+    else if(single)status=taken?(c.mine?`<span class="tag">&gt; 你已认领这件 ✓</span>`:`<span class="none">&gt; 已有人认领，换一件吧</span>`):`<span class="none">&gt; 还没人认领_</span>`;
+    else status=c.n?`<span class="tag">&gt; 已有 ${c.n} 份心意${c.mine?'，包括你的 ✓':''}</span>`:`<span class="none">&gt; 还没人加入_</span>`;
+    let act='';
+    if(!me&&S.ready){
+      if(open)act=`<div class="prompt"><label style="flex:1">&gt; 确认${single?'认领':'加入'}「${it.name}」？</label><button class="btn" data-ok="${it.id}">ENTER</button><button class="btn sub" data-x>ESC</button></div>`;
+      else if(c.mine)act=`<button class="btn sub" data-un="${it.id}">${single?'取消认领':'退出'}</button>`;
+      else if(!taken)act=`<button class="btn" data-o="${it.id}">${it.btn} ▸</button>`;
+      if(it.link&&!open)act+=`<a class="lnk" href="${it.link}" target="_blank" rel="noopener">${it.linkText}</a>`;
+    }
+    return `<article class="item ${it.rar}${it.wide||it.id===lone?' wide':''}">
+      ${taken&&!me?'<div class="stamp">EQUIPPED</div>':''}
+      <div class="ihead"><div class="icon" style="color:var(--c)">${ICONS[it.icon]}</div>
+        <div style="min-width:0"><div class="rar">${it.rl}</div><h3>${it.name}</h3>
+        <div class="price">${it.price}${it.was?`<s>${it.was}</s>`:''}</div></div></div>
+      <p class="why">${it.why}</p>
+      <div class="stats">${it.stats.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+      <div class="party">${status}</div>
+      <div class="act">${act}</div>
+    </article>`}).join('');
+
+  $('free').innerHTML=FREE.map(f=>{const s=S.free[f.id];
+    return `<div class="free" style="--c:var(--legend)"><div class="n">${f.n}</div><div class="d">${f.d}</div>
+    <div class="row"><span class="cnt">${me?'[加密]':s.n+' 人选了'}</span>${me||!S.ready?'':`<button class="btn" data-fr="${f.id}" aria-pressed="${s.mine}">${s.mine?'已选 ✓':'+1'}</button>`}</div></div>`}).join('');
+
+  $('log').innerHTML=me?'<div>[LOG ENCRYPTED] ████████ ███ ██████</div>':S.log.slice().reverse().map(([w,v,t])=>`<div>[OK] <span class="who">${esc(w)}</span> ${esc(v)} <span class="what">${esc(t)}</span></div>`).join('');
+
+  document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{S.open=b.dataset.o;render();const ok=document.querySelector('[data-ok]');if(ok)ok.focus()});
+  document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{S.open=null;render()});
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const id=b.dataset.ok;S.open=null;render();act(id,true)});
+  document.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>act(b.dataset.un,false));
+  document.querySelectorAll('[data-fr]').forEach(b=>b.onclick=()=>act(b.dataset.fr,!S.free[b.dataset.fr].mine));
+  if(busy)document.querySelectorAll('#inv button,#free button').forEach(b=>b.disabled=true);
+}
+$('mode').onclick=()=>{S.me=!S.me;S.open=null;render()};
+
+/* boot sequence: prints once, the inventory below is already rendered */
+const BOOT=[['> booting birthday.os v1.0 ...',''],['> loading friends list .......... ','<span class="ok">[OK]</span>'],['> decrypting wishlist ........... ','<span class="ok">[DONE]</span>'],['> scanning loot table ............ ','<span class="hl">[8 ITEMS + 随意]</span>'],['> ready. 挑一件装备吧 ',''] ];
+function boot(){const el=$('boot');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.innerHTML=BOOT.map(([a,b])=>esc(a)+b).join('\n')+'<span class="cur"></span>';return}
+  let li=0,ci=0,out='';
+  (function step(){if(li>=BOOT.length){el.innerHTML=out+'<span class="cur"></span>';return}
+    const [a,b]=BOOT[li];
+    if(ci<a.length){ci+=2;el.innerHTML=out+esc(a.slice(0,ci))+'<span class="cur"></span>';setTimeout(step,14)}
+    else{out+=esc(a)+b+(li<BOOT.length-1?'\n':'');li++;ci=0;setTimeout(step,160)}})();
+}
+/* countdown to the (tentative) party date, in the viewer's local time */
+(function(){const t=new Date(2026,11,19),n=new Date();n.setHours(0,0,0,0);
+  const d=Math.round((t-n)/864e5);$('cd').textContent=d>0?'还有 '+d+' 天':d===0?'就是今天！':'已经过啦';})();
+/* nickname gate: kept in this browser only, never shown next to gifts */
+const NICK_KEY='bday-nick';
+let NICK='';
+try{NICK=localStorage.getItem(NICK_KEY)||''}catch(e){}
+let booted=false;
+function enter(){
+  $('gate').hidden=true;$('main').hidden=false;$('hello').textContent=NICK;
+  BOOT[BOOT.length-1]=['> welcome, '+NICK+'. 挑一件装备吧 ',''];
+  if(!booted){booted=true;boot()}
+}
+/* blue 0/1 digital rain behind the login window */
+const RAIN=(()=>{const c=$('rain'),x=c.getContext('2d'),FS=14,CW=11,PER=2,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* every column has one fixed 0/1 sequence shared by its drops, so a digit at a given spot never changes */
+  let W=0,H=0,rows=0,drops=[],SEQ=[],HOT=[],raf=0,last=0,boost=1;
+  const mk=(col,top)=>({col,row:top,prev:-999,speed:.35+Math.random()*.7,seq:SEQ[col],hot:HOT[col]});
+  function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+    rows=Math.ceil(H/FS);const cols=Math.ceil(W/CW);drops=[];
+    SEQ=Array.from({length:cols},()=>Array.from({length:rows+2},()=>Math.random()<.5?'0':'1'));
+    HOT=Array.from({length:cols},()=>Array.from({length:rows+2},()=>Math.random()<.035));
+    for(let i=0;i<cols;i++)for(let k=0;k<PER;k++)drops.push(mk(i,-Math.random()*rows*1.2));
+    x.fillStyle='#03060D';x.fillRect(0,0,W,H)}
+  function frame(t){raf=requestAnimationFrame(frame);if(t-last<33)return;last=t;
+    x.fillStyle='rgba(3,6,13,0.085)';x.fillRect(0,0,W,H);x.font=FS+'px "Share Tech Mono",monospace';
+    for(const dr of drops){const r=Math.floor(dr.row);
+      if(r!==dr.prev&&r>=0&&r<=rows){const px=dr.col*CW;
+        if(r>0){const p=r-1;x.fillStyle=dr.hot[p]?'#FF8A3D':'rgba(77,168,255,.75)';x.fillText(dr.seq[p],px,p*FS+FS)}
+        x.fillStyle='#D8EBFF';x.shadowColor='#4DA8FF';x.shadowBlur=8;x.fillText(dr.seq[r],px,r*FS+FS);x.shadowBlur=0;dr.prev=r}
+      dr.row+=dr.speed*boost;
+      if(r*FS>H&&Math.random()>.95)Object.assign(dr,mk(dr.col,-Math.random()*25))}}
+  function staticFrame(){size();x.font=FS+'px "Share Tech Mono",monospace';
+    for(let i=0;i<W/CW;i++)for(let j=0;j<rows;j++)if(Math.random()<.3){x.fillStyle='rgba(77,168,255,'+(.15+Math.random()*.45)+')';x.fillText(Math.random()<.5?'0':'1',i*CW,j*FS+FS)}}
+  addEventListener('resize',()=>{if(raf||still)(still?staticFrame:size)()});
+  return{start(){if(still){staticFrame();return}if(raf)return;size();boost=1;raf=requestAnimationFrame(frame)},
+         stop(){cancelAnimationFrame(raf);raf=0},rush(){boost=4}};})();
+function showGate(){$('main').hidden=true;$('gate').hidden=false;$('nick').value='';$('nickErr').hidden=true;
+  $('gateLog').innerHTML='birthday.os v1.0 · secure terminal\n&gt; 身份验证中 ...';$('nick').disabled=false;RAIN.start();$('nick').focus()}
+$('loginForm').onsubmit=e=>{e.preventDefault();const v=$('nick').value.trim();
+  if(!v){$('nickErr').textContent='先输入一个昵称';$('nickErr').hidden=false;$('nick').focus();return}
+  NICK=v;try{localStorage.setItem(NICK_KEY,v)}catch(e){}
+  $('nick').disabled=true;RAIN.rush();
+  $('gateLog').innerHTML='birthday.os v1.0 · secure terminal\n&gt; 身份验证中 ... <span class="ok">[OK]</span>\n<span class="granted">&gt; ACCESS GRANTED · welcome, '+esc(v)+'</span><span class="cur"></span>';
+  setTimeout(()=>{RAIN.stop();enter()},900)};
+$('nick').oninput=()=>{$('nickErr').hidden=true};
+$('relog').onclick=()=>{try{localStorage.removeItem(NICK_KEY)}catch(e){}NICK='';showGate()};
+if(NICK)enter();else showGate();
+render();
+</script>
+</body>
+</html>

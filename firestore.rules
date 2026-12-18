@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    // One row per claim. Single items use the item id as the row id, so only one person can hold them.
+    // Group items (and 随意) use item__uid, so each device can join once.
+    match /claims/{id} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'item', 'ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.ts == request.time
+        && ((request.resource.data.item in ['buffalo', 'charger', 'bartools', 'ice', 'glencairn', 'colster']
+              && id == request.resource.data.item)
+          || (request.resource.data.item in ['jersey', 'claude', 'any']
+              && id == request.resource.data.item + '__' + request.auth.uid));
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Append-only activity log with nicknames.
+    match /log/{id} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['nick', 'verb', 'what', 'ts'])
+        && request.resource.data.nick is string
+        && request.resource.data.nick.size() > 0 && request.resource.data.nick.size() <= 16
+        && request.resource.data.verb in ['认领了', '加入了', '取消认领了', '退出了', '选了']
+        && request.resource.data.what is string && request.resource.data.what.size() <= 40
+        && request.resource.data.ts == request.time;
+    }
+  }
+}
