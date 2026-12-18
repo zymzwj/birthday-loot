@@ -4,17 +4,18 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
 
     // One row per claim. Single items use the item id as the row id, so only one person can hold them.
-    // Group items (and 随意) use item__uid, so each device can join once.
+    // Group items (and 随意) use item__uid__tag, so each nickname on a device can join once.
     match /claims/{id} {
       allow read: if true;
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid', 'item', 'ts'])
+        && request.resource.data.keys().hasOnly(['uid', 'item', 'tag', 'ts'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.ts == request.time
+        && request.resource.data.tag is string && request.resource.data.tag.matches('^[0-9a-f]{12}$')
         && ((request.resource.data.item in ['buffalo', 'monkey', 'bartools', 'ice', 'glencairn']
               && id == request.resource.data.item)
           || (request.resource.data.item in ['claude', 'any']
-              && id == request.resource.data.item + '__' + request.auth.uid));
+              && id == request.resource.data.item + '__' + request.auth.uid + '__' + request.resource.data.tag));
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
