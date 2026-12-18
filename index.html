@@ -84,6 +84,11 @@ button,input{font:inherit;color:inherit}
 .item.mythic .rar{font-size:12px;letter-spacing:.26em;background:linear-gradient(90deg,#FFE58A,#FFB627,#FFF6D2,#FFB627,#FFE58A);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
 .item.mythic h3{color:#FFE9A8;text-shadow:0 0 12px rgba(255,213,74,.55)}
 .item.mythic .icon{border-color:var(--mythic);box-shadow:0 0 16px rgba(255,213,74,.35)}
+.item.unknown{border-style:dashed;animation:roll 8s ease-in-out infinite}
+@property --c{syntax:'<color>';inherits:true;initial-value:#A7B4C6}
+@keyframes roll{0%,100%{--c:var(--rare)}25%{--c:var(--epic)}50%{--c:var(--legend)}75%{--c:var(--mythic)}}
+.item.unknown .rar{animation:flick 2.4s steps(1) infinite}
+@keyframes flick{0%,86%{opacity:1}88%{opacity:.25}90%{opacity:1}93%{opacity:.4}95%{opacity:1}}
 @keyframes pulse{50%{border-color:var(--legend);box-shadow:inset 0 0 30px rgba(255,138,61,.14)}}
 .ihead{display:flex;gap:14px;align-items:flex-start}
 .icon{flex:0 0 64px;height:64px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);display:grid;place-items:center;background:rgba(0,0,0,.35)}
@@ -229,7 +234,7 @@ const ITEMS=[
    why:'每天都在用它学东西、写代码，是我用得最多的工具。',
    stats:[['学习效率','+∞'],['代码 bug','-50%'],['在线时长','24/7']],
    btn:'我也要送',icon:'ai',link:'https://www.apple.com/shop/gift-cards',linkText:'买 Apple Gift Card ↗'},
-  {id:'mystery',rar:'epic',rl:'EPIC · 史诗',name:'神秘礼物',price:'已经买好了？点这里就行',kind:'multi',unit:'份神秘礼物',
+  {id:'mystery',rar:'unknown',rl:'??? · 品质未知',name:'神秘礼物',price:'已经买好了？点这里就行',kind:'multi',unit:'份神秘礼物',
    why:'不在清单上也没关系，你挑的我都喜欢。点一下，大家就知道你已经准备好了。',
    stats:[['惊喜程度','???'],['开箱期待','MAX'],['剧透','0']],
    btn:'我已备好',icon:'gift',link:null},
