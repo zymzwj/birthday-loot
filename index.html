@@ -195,7 +195,7 @@ button,input{font:inherit;color:inherit}
         <h1><small>&gt; PLAYER.BIRTHDAY_EVENT</small><span class="glitch" data-t="寿星装备栏">寿星装备栏</span></h1>
         <div class="player">
           <div>PLAYER <b id="hello">—</b></div>
-          <div>DATE <b>12/19（暂定）</b> · 地点 <b>待定</b></div>
+          <div>DATE <b>12/25（暂定）</b> · 地点 <b>Kevin&amp;Alicia家</b></div>
           <div>倒计时 <b id="cd">--</b></div>
           <div>已认领 <b id="xpText">0/3</b></div>
           <div class="xp"><i id="xpBar" style="width:0%"></i></div>
@@ -365,7 +365,7 @@ function boot(){const el=$('boot');
     else{out+=esc(a)+b+(li<BOOT.length-1?'\n':'');li++;ci=0;setTimeout(step,160)}})();
 }
 /* countdown to the (tentative) party date, in the viewer's local time */
-(function(){const t=new Date(2026,11,19),n=new Date();n.setHours(0,0,0,0);
+(function(){const t=new Date(2026,11,25),n=new Date();n.setHours(0,0,0,0);
   const d=Math.round((t-n)/864e5);$('cd').textContent=d>0?'还有 '+d+' 天':d===0?'就是今天！':'已经过啦';})();
 /* nickname gate: kept in this browser only, never shown next to gifts */
 const NICK_KEY='bday-nick';
