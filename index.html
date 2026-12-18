@@ -65,7 +65,6 @@ button,input{font:inherit;color:inherit}
 .xp{width:200px;max-width:100%;height:8px;border:1px solid var(--g-dim);padding:1px;margin-top:4px;margin-left:auto}
 .xp i{display:block;height:100%;background:var(--g);box-shadow:0 0 8px var(--g);transition:width .5s}
 .intro{font-family:var(--f-body);color:var(--muted);max-width:40em;margin:10px 0 0}
-.secret{margin-top:14px;border:1px dashed var(--warn);color:var(--warn);padding:10px 14px;font-size:13.5px}
 
 .cmd{margin:28px 0 12px;font-size:14px;color:var(--g-dim)}
 .cmd b{color:var(--g);font-weight:400}
@@ -101,7 +100,6 @@ button,input{font:inherit;color:inherit}
 .party{display:flex;flex-wrap:wrap;gap:6px;min-height:26px;align-items:center;font-size:13px}
 .party .tag{border:1px solid var(--c);color:var(--c);padding:1px 8px}
 .party .none{color:var(--g-dim)}
-.party .enc{color:var(--warn);letter-spacing:.1em}
 .act{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:auto}
 .btn:disabled{opacity:.45;cursor:wait}
 .btn{border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);padding:7px 14px;cursor:pointer;
@@ -186,7 +184,6 @@ button,input{font:inherit;color:inherit}
       <div class="dots"><i></i><i></i><i></i></div>
       <div class="t">netrunner@birthday: ~/inventory</div>
       <button class="mode" id="relog" type="button">换昵称</button>
-      <button class="mode" id="mode" type="button">寿星模式</button>
     </div>
     <div class="body">
       <div class="boot" id="boot" aria-live="off"></div>
@@ -202,7 +199,6 @@ button,input{font:inherit;color:inherit}
         </div>
       </div>
       <p class="intro">嘿，谢谢你们来给我过生日！下面是我想要的装备。挑一件点认领，系统会记下来，大家就不会撞车。</p>
-      <div class="secret" id="secret" hidden>[ENCRYPTED] 寿星模式已开启：谁送了什么都被加密了，生日当天再解密。</div>
 
       <div class="cmd">netrunner@birthday:~$ <b>inventory --list --sort=rarity</b></div>
       <div class="inv" id="inv"></div>
@@ -251,7 +247,7 @@ const FREE=[{id:'any',n:'随意',d:'不在清单上也没关系，送什么都�
 
 /* Shared state lives in Firestore. Claims are anonymous: a claim row holds only the item and an anonymous device uid;
    nicknames appear only in the activity log. Single items use the item id as the row id, so a second claim is refused by the rules. */
-const S={me:false,open:null,ready:false,uid:null,rows:[],log:[],
+const S={open:null,ready:false,uid:null,rows:[],log:[],
   claims:Object.fromEntries(ITEMS.map(i=>[i.id,{n:0,mine:false}])),
   free:Object.fromEntries(FREE.map(f=>[f.id,{n:0,mine:false}]))};
 const ALL=[...ITEMS.map(i=>({id:i.id,name:i.name,single:i.kind==='single'})),...FREE.map(f=>({id:f.id,name:f.n,single:false}))];
@@ -300,32 +296,27 @@ const ICONS={
 };
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const scramble=n=>Array.from({length:n},()=>'█▓▒░#%&@'[Math.random()*8|0]).join('');
 
 function render(){
-  const me=S.me;
-  $('mode').textContent=me?'退出寿星模式':'寿星模式';
-  $('secret').hidden=!me;
   const done=ITEMS.filter(it=>S.claims[it.id].n).length;
-  $('xpText').textContent=me?'???':done+'/'+ITEMS.length;
-  $('xpBar').style.width=(me?0:Math.round(done/ITEMS.length*100))+'%';
+  $('xpText').textContent=done+'/'+ITEMS.length;
+  $('xpBar').style.width=Math.round(done/ITEMS.length*100)+'%';
 
   const nw=ITEMS.filter(i=>!i.wide),lone=nw.length%2?nw[nw.length-1].id:null;
   $('inv').innerHTML=ITEMS.map(it=>{
-    const c=S.claims[it.id],single=it.kind==='single',taken=single&&c.n>0,open=S.open===it.id&&!me;
+    const c=S.claims[it.id],single=it.kind==='single',taken=single&&c.n>0,open=S.open===it.id;
     let status;
-    if(me)status=c.n?`<span class="enc">[${scramble(8)}]</span>`:`<span class="none">&gt; 还没人认领</span>`;
-    else if(single)status=taken?(c.mine?`<span class="tag">&gt; 你已认领这件 ✓</span>`:`<span class="none">&gt; 已有人认领，换一件吧</span>`):`<span class="none">&gt; 还没人认领_</span>`;
+    if(single)status=taken?(c.mine?`<span class="tag">&gt; 你已认领这件 ✓</span>`:`<span class="none">&gt; 已有人认领，换一件吧</span>`):`<span class="none">&gt; 还没人认领_</span>`;
     else status=c.n?`<span class="tag">&gt; 已有 ${c.n} 份心意${c.mine?'，包括你的 ✓':''}</span>`:`<span class="none">&gt; 还没人加入_</span>`;
     let act='';
-    if(!me&&S.ready){
+    if(S.ready){
       if(open)act=`<div class="prompt"><label style="flex:1">&gt; 确认${single?'认领':'加入'}「${it.name}」？</label><button class="btn" data-ok="${it.id}">ENTER</button><button class="btn sub" data-x>ESC</button></div>`;
       else if(c.mine)act=`<button class="btn sub" data-un="${it.id}">${single?'取消认领':'退出'}</button>`;
       else if(!taken)act=`<button class="btn" data-o="${it.id}">${it.btn} ▸</button>`;
       if(it.link&&!open)act+=`<a class="lnk" href="${it.link}" target="_blank" rel="noopener">${it.linkText}</a>`;
     }
     return `<article class="item ${it.rar}${it.wide||it.id===lone?' wide':''}">
-      ${taken&&!me?'<div class="stamp">EQUIPPED</div>':''}
+      ${taken?'<div class="stamp">EQUIPPED</div>':''}
       <div class="ihead"><div class="icon" style="color:var(--c)">${ICONS[it.icon]}</div>
         <div style="min-width:0"><div class="rar">${it.rl}</div><h3>${it.name}</h3>
         <div class="price">${it.price}${it.was?`<s>${it.was}</s>`:''}</div></div></div>
@@ -337,9 +328,9 @@ function render(){
 
   $('free').innerHTML=FREE.map(f=>{const s=S.free[f.id];
     return `<div class="free" style="--c:var(--legend)"><div class="n">${f.n}</div><div class="d">${f.d}</div>
-    <div class="row"><span class="cnt">${me?'[加密]':s.n+' 人选了'}</span>${me||!S.ready?'':`<button class="btn" data-fr="${f.id}" aria-pressed="${s.mine}">${s.mine?'已选 ✓':'+1'}</button>`}</div></div>`}).join('');
+    <div class="row"><span class="cnt">${s.n} 人选了</span>${!S.ready?'':`<button class="btn" data-fr="${f.id}" aria-pressed="${s.mine}">${s.mine?'已选 ✓':'+1'}</button>`}</div></div>`}).join('');
 
-  $('log').innerHTML=me?'<div>[LOG ENCRYPTED] ████████ ███ ██████</div>':S.log.slice().reverse().map(([w,v,t])=>`<div>[OK] <span class="who">${esc(w)}</span> ${esc(v)} <span class="what">${esc(t)}</span></div>`).join('');
+  $('log').innerHTML=S.log.slice().reverse().map(([w,v,t])=>`<div>[OK] <span class="who">${esc(w)}</span> ${esc(v)} <span class="what">${esc(t)}</span></div>`).join('');
 
   document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{S.open=b.dataset.o;render();const ok=document.querySelector('[data-ok]');if(ok)ok.focus()});
   document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{S.open=null;render()});
@@ -348,7 +339,6 @@ function render(){
   document.querySelectorAll('[data-fr]').forEach(b=>b.onclick=()=>act(b.dataset.fr,!S.free[b.dataset.fr].mine));
   if(busy)document.querySelectorAll('#inv button,#free button').forEach(b=>b.disabled=true);
 }
-$('mode').onclick=()=>{S.me=!S.me;S.open=null;render()};
 
 /* boot sequence: prints once, the inventory below is already rendered */
 const BOOT=[['> booting birthday.os v1.0 ...',''],['> loading friends list .......... ','<span class="ok">[OK]</span>'],['> decrypting wishlist ........... ','<span class="ok">[DONE]</span>'],['> scanning loot table ............ ','<span class="hl">[6 ITEMS + 随意]</span>'],['> ready. 挑一件装备吧 ',''] ];
