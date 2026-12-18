@@ -269,12 +269,12 @@ function note(t,bad){const n=$('note');n.textContent='// '+t;n.style.color=bad?'
 let busy=false;
 async function act(id,on){
   const a=ALL.find(x=>x.id===id);if(!a||!S.uid||busy)return;busy=true;render();
-  const item=ITEMS.find(i=>i.id===id);
+  const item=ITEMS.find(i=>i.id===id),nick=NICK||'有人';
   try{
     if(on){await setDoc(doc(db,'claims',rowId(a)),{uid:S.uid,item:a.id,owner:ownerKey(),ts:serverTimestamp()});
-      await addDoc(collection(db,'log'),{nick:NICK||'有人',verb:item?(a.single?'认领了':'加入了'):'选了',what:a.name,ts:serverTimestamp()})}
+      await addDoc(collection(db,'log'),{nick,verb:item?(a.single?'认领了':'加入了'):'选了',what:a.name,ts:serverTimestamp()})}
     else{await deleteDoc(doc(db,'claims',rowId(a)));
-      if(item)await addDoc(collection(db,'log'),{nick:NICK||'有人',verb:a.single?'取消认领了':'退出了',what:a.name,ts:serverTimestamp()})}
+      if(item)await addDoc(collection(db,'log'),{nick,verb:a.single?'取消认领了':'退出了',what:a.name,ts:serverTimestamp()})}
   }catch(e){console.error(e);note(on&&a.single?'这件刚被别人认领了，换一件吧':'没保存成功，刷新一下再试',true)}
   busy=false;render();
 }
