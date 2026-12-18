@@ -11,9 +11,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'item', 'ts'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.ts == request.time
-        && ((request.resource.data.item in ['buffalo', 'charger', 'bartools', 'ice', 'glencairn', 'colster']
+        && ((request.resource.data.item in ['buffalo', 'monkey', 'charger', 'bartools', 'ice', 'glencairn']
               && id == request.resource.data.item)
-          || (request.resource.data.item in ['jersey', 'claude', 'any']
+          || (request.resource.data.item in ['claude', 'any']
               && id == request.resource.data.item + '__' + request.auth.uid));
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }

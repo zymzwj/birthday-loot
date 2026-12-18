@@ -222,13 +222,13 @@ import {getAuth,signInAnonymously,onAuthStateChanged,connectAuthEmulator} from '
 import {getFirestore,collection,doc,setDoc,deleteDoc,addDoc,onSnapshot,query,orderBy,limit,serverTimestamp,connectFirestoreEmulator} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 const FIREBASE_CONFIG={apiKey:"AIzaSyBSJ4ME1H2oNplOEdikry0tmluzod5VVJ0",authDomain:"bday-loot-cbe409.firebaseapp.com",projectId:"bday-loot-cbe409",storageBucket:"bday-loot-cbe409.firebasestorage.app",messagingSenderId:"529024353048",appId:"1:529024353048:web:e1ddb3330eb0a40e9d546d"};
 const ITEMS=[
-  {id:'jersey',rar:'mythic',rl:'MYTHIC · 超级金色传说',name:'库里球衣 #30',price:'可以几个人一起认领',kind:'multi',wide:true,
-   why:'库里是我最喜欢的球员，自己打球也想穿他的球衣！',
-   stats:[['三分命中','+30%'],['款式 / 尺码','待定'],['主场氛围','MAX']],
-   btn:'加入合送',icon:'jersey',link:null},
   {id:'buffalo',rar:'legend',rl:'LEGENDARY · 传说',name:'Buffalo Trace 波本威士忌',price:'有点难买到，在 ABC 总是一到就没货了',kind:'single',
    why:'上次没抢到，一直惦记着。哪家店有货就帮我带一瓶！',
    stats:[['掉落率','极低'],['顺滑度','+80'],['找到它的朋友','成就解锁']],
+   btn:'我来送',icon:'bottle',link:null},
+  {id:'monkey',rar:'legend',rl:'LEGENDARY · 传说',name:'Monkey Shoulder 调和麦芽威士忌',price:'一瓶就好',kind:'single',
+   why:'顺滑好入口，纯饮、加冰球、调 Old Fashioned 都合适。',
+   stats:[['顺滑度','+60'],['调酒适配','满分'],['入门友好','MAX']],
    btn:'我来送',icon:'bottle',link:null},
   {id:'claude',rar:'epic',rl:'EPIC · 史诗',name:'Claude 会员基金',price:'送一张 Apple Gift Card 就行，金额随意',kind:'multi',
    why:'每天都在用它学东西、写代码，是我用得最多的工具。',
@@ -249,11 +249,7 @@ const ITEMS=[
   {id:'glencairn',rar:'rare',rl:'RARE · 稀有',name:'格兰凯恩威士忌杯',price:'一对就好',kind:'single',
    why:'纯饮 Buffalo Trace 的时候，想好好闻一闻它的香气。',
    stats:[['香气浓度','+70'],['品鉴等级','专业'],['适用','纯饮']],
-   btn:'我来送',icon:'tulip',link:'https://a.co/d/0642lV63',linkText:'去 Amazon 看看 ↗'},
-  {id:'colster',rar:'rare',rl:'RARE · 稀有',name:'YETI Rambler Colster',price:'款式待定',kind:'single',
-   why:'打完球、烧烤的时候，罐装饮料能一直保持冰的。',
-   stats:[['保冷时长','+∞'],['手汗','免疫'],['球场续航','+1 罐']],
-   btn:'我来送',icon:'can',link:null}
+   btn:'我来送',icon:'tulip',link:'https://a.co/d/0642lV63',linkText:'去 Amazon 看看 ↗'}
 ];
 const FREE=[{id:'any',n:'随意',d:'不在清单上也没关系，送什么都好'}];
 
@@ -359,7 +355,7 @@ function render(){
 $('mode').onclick=()=>{S.me=!S.me;S.open=null;render()};
 
 /* boot sequence: prints once, the inventory below is already rendered */
-const BOOT=[['> booting birthday.os v1.0 ...',''],['> loading friends list .......... ','<span class="ok">[OK]</span>'],['> decrypting wishlist ........... ','<span class="ok">[DONE]</span>'],['> scanning loot table ............ ','<span class="hl">[8 ITEMS + 随意]</span>'],['> ready. 挑一件装备吧 ',''] ];
+const BOOT=[['> booting birthday.os v1.0 ...',''],['> loading friends list .......... ','<span class="ok">[OK]</span>'],['> decrypting wishlist ........... ','<span class="ok">[DONE]</span>'],['> scanning loot table ............ ','<span class="hl">[7 ITEMS + 随意]</span>'],['> ready. 挑一件装备吧 ',''] ];
 function boot(){const el=$('boot');
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.innerHTML=BOOT.map(([a,b])=>esc(a)+b).join('\n')+'<span class="cur"></span>';return}
   let li=0,ci=0,out='';
