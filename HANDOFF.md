@@ -56,9 +56,9 @@ gh api -X POST repos/zymzwj/birthday-loot/pages -f "source[branch]=main" -f "sou
 
 ### 数据结构
 
-- `claims/{id}`：`{uid, item, ts}`
+- `claims/{id}`：`{uid, item, tag, ts}`。`tag` 是每个昵称在本设备上的随机 12 位十六进制标签，存在 localStorage 的 `bday-tags` 里；“是不是我认领的”要同时比对 uid 和 tag，这样同一台设备换昵称后不会把别人的认领当成自己的
   - 单件礼物（buffalo、charger、bartools、ice、glencairn、colster）：文档 id 就是礼物 id，所以只能有一个人认领。
-  - 可多人合送的（jersey、claude）和「随意」（any）：文档 id 是 `礼物id__uid`，每个设备只能加入一次。
+  - 可多人合送的（jersey、claude）和「随意」（any）：文档 id 是 `礼物id__uid__tag`，同一设备上每个昵称只能加入一次。
 - `log/{auto}`：`{nick, verb, what, ts}`，底部的动态记录，只能新增，不能修改。
 
 ### 安全规则（firestore.rules）
