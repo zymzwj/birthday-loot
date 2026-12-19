@@ -59,6 +59,7 @@ gh api -X POST repos/zymzwj/birthday-loot/pages -f "source[branch]=main" -f "sou
 - `claims/{id}`：`{uid, item, owner, ts}`。**昵称就是账号**：`owner` 是去掉首尾空格并转小写的昵称，同一个昵称在任何设备上都能看到并取消自己的认领。卡片上仍然不显示是谁认领的。
   - 单件礼物（buffalo、monkey、glencairn、bartools、ice）：文档 id 就是礼物 id，所以只能有一个人认领。
   - 可多人加入的（claude、mystery 神秘礼物）：文档 id 是 `礼物id__owner`，每个昵称只能加入一次。
+- 改昵称：右上角“改昵称”弹窗，提示侮辱性昵称会被封号。改名会把该昵称的认领转到新昵称：单件礼物原地更新 owner，多人礼物删掉旧文档、按新 id 重建；同时写一条 `旧名 改名为 新名` 动态。新昵称不能和现有认领或动态里出现过的昵称重复。规则里 claims 允许 update，但只能改 owner 和 uid。
 - `log/{auto}`：`{nick, verb, what, ts}`，底部的动态记录，只能新增，不能修改。
 
 ### 安全规则（firestore.rules）
