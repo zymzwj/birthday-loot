@@ -151,6 +151,12 @@ button,input{font:inherit;color:inherit}
 .login label{color:var(--g);white-space:nowrap}
 .login input{flex:1 1 140px;min-width:0;background:none;border:0;outline:none;color:#fff;font-family:var(--f-mono);font-size:16px;caret-color:var(--g)}
 .login .btn{--c:var(--g)}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(3,6,13,.78);display:grid;place-items:center;padding:16px}
+.modal .win{width:100%;max-width:440px}
+.modal .cur-nick{color:var(--muted);font-size:13px;margin:0 0 12px}.modal .cur-nick b{color:#fff;font-weight:400}
+.modal .warnTxt{color:var(--warn);font-size:13px;margin:12px 0 0;text-shadow:0 0 8px rgba(255,107,92,.35)}
+.modal .row{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.modal .btn{--c:var(--g)}
 .gate .err{display:block;margin-top:8px}
 .gate .fine{font-family:var(--f-body);font-size:13px;color:var(--muted);margin:14px 0 0}
 @media (max-width:700px){
@@ -185,11 +191,27 @@ button,input{font:inherit;color:inherit}
     </div>
   </div>
 </div>
+<div class="modal" id="renameBox" hidden role="dialog" aria-modal="true" aria-labelledby="renameTitle">
+  <div class="win">
+    <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="t" id="renameTitle">修改昵称</div></div>
+    <div class="body">
+      <p class="cur-nick">&gt; 当前昵称：<b id="curNick"></b></p>
+      <form class="login" id="renameForm" novalidate>
+        <label for="newNick">&gt; 新昵称:</label>
+        <input id="newNick" maxlength="16" autocomplete="off">
+      </form>
+      <span class="err" id="renameErr" hidden></span>
+      <p class="warnTxt">⚠ 警告：如再次起侮辱性昵称，将被封号。</p>
+      <div class="row"><button class="btn sub" id="renameCancel" type="button">取消</button><button class="btn" id="renameOk" type="submit" form="renameForm">确认修改</button></div>
+    </div>
+  </div>
+</div>
 <div class="wrap" id="main">
   <div class="win">
     <div class="chrome">
       <div class="dots"><i></i><i></i><i></i></div>
       <div class="t">netrunner@birthday: ~/inventory</div>
+      <button class="mode" id="rename" type="button">改昵称</button>
       <button class="mode" id="relog" type="button">换昵称</button>
     </div>
     <div class="body">
@@ -221,7 +243,7 @@ button,input{font:inherit;color:inherit}
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import {getAuth,signInAnonymously,onAuthStateChanged,connectAuthEmulator} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import {getFirestore,collection,doc,setDoc,deleteDoc,addDoc,onSnapshot,query,orderBy,limit,serverTimestamp,connectFirestoreEmulator} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import {getFirestore,collection,doc,setDoc,deleteDoc,addDoc,writeBatch,onSnapshot,query,orderBy,limit,serverTimestamp,connectFirestoreEmulator} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 const FIREBASE_CONFIG={apiKey:"AIzaSyBSJ4ME1H2oNplOEdikry0tmluzod5VVJ0",authDomain:"bday-loot-cbe409.firebaseapp.com",projectId:"bday-loot-cbe409",storageBucket:"bday-loot-cbe409.firebasestorage.app",messagingSenderId:"529024353048",appId:"1:529024353048:web:e1ddb3330eb0a40e9d546d"};
 const ITEMS=[
   {id:'mystery',rar:'unknown',rl:'??? · 品质未知',name:'神秘礼物',price:'已经买好了？点这里就行',kind:'multi',center:true,unit:'份神秘礼物',
@@ -256,7 +278,7 @@ const ITEMS=[
 const FREE=[];
 
 /* Shared state lives in Firestore. Gift cards never show who claimed them; nicknames appear only in the activity log. Single items use the item id as the row id, so a second claim is refused by the rules. */
-const S={open:null,ready:false,uid:null,rows:[],log:[],
+const S={open:null,ready:false,uid:null,rows:[],log:[],nicks:[],
   claims:Object.fromEntries(ITEMS.map(i=>[i.id,{n:0,mine:false}])),
   free:Object.fromEntries(FREE.map(f=>[f.id,{n:0,mine:false}]))};
 const ALL=[...ITEMS.map(i=>({id:i.id,name:i.name,single:i.kind==='single'})),...FREE.map(f=>({id:f.id,name:f.n,single:false}))];
@@ -290,7 +312,7 @@ onAuthStateChanged(auth,u=>{if(!u)return;S.uid=u.uid;
   onSnapshot(collection(db,'claims'),snap=>{S.rows=snap.docs.map(d=>d.data());S.ready=true;clearTimeout(failT);
     note('已连接 · 认领实时同步');tally();render()},e=>{console.error(e);note('读取失败，刷新一下试试',true)});
   onSnapshot(query(collection(db,'log'),orderBy('ts','desc'),limit(30)),snap=>{
-    S.log=snap.docs.map(d=>d.data()).filter(r=>r.nick).map(r=>[r.nick,r.verb,r.what]).reverse();render()},e=>console.error(e));
+    const raw=snap.docs.map(d=>d.data()).filter(r=>r.nick);S.nicks=raw.flatMap(r=>r.verb==='改名为'?[r.nick,r.what]:[r.nick]);S.log=raw.map(r=>[r.nick,r.verb,r.what]).reverse();render()},e=>console.error(e));
 });
 signInAnonymously(auth).catch(e=>{console.error(e);note('连不上服务器，刷新一下试试',true)});
 
@@ -411,6 +433,33 @@ $('loginForm').onsubmit=e=>{e.preventDefault();const v=$('nick').value.trim();
   $('gateLog').innerHTML='birthday.os v1.0 · secure terminal\n&gt; 身份验证中 ... <span class="ok">[OK]</span>\n<span class="granted">&gt; ACCESS GRANTED · welcome, '+esc(v)+'</span><span class="cur"></span>';
   setTimeout(()=>{RAIN.stop();enter()},900)};
 $('nick').oninput=()=>{$('nickErr').hidden=true};
+/* rename: move this nickname's claims to the new nickname and log "old 改名为 new" */
+const keyOf=n=>n.trim().toLowerCase().replace(/\//g,'／');
+function openRename(){$('curNick').textContent=NICK;$('newNick').value='';$('renameErr').hidden=true;$('renameOk').disabled=false;$('renameBox').hidden=false;$('newNick').focus()}
+function closeRename(){$('renameBox').hidden=true}
+function renameErr(t){const e=$('renameErr');e.textContent=t;e.hidden=false;$('newNick').focus()}
+$('rename').onclick=openRename;
+$('renameCancel').onclick=closeRename;
+$('renameBox').onclick=e=>{if(e.target===$('renameBox'))closeRename()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('renameBox').hidden)closeRename()});
+$('newNick').oninput=()=>{$('renameErr').hidden=true};
+$('renameForm').onsubmit=async e=>{e.preventDefault();
+  const v=$('newNick').value.trim(),oldNick=NICK,oldKey=keyOf(oldNick),newKey=keyOf(v);
+  if(!v)return renameErr('先输入一个新昵称');
+  if(newKey===oldKey)return renameErr('和现在的昵称一样，换一个吧');
+  if(!S.ready||!S.uid)return renameErr('还没连上服务器，稍等一下再试');
+  if(S.rows.some(r=>r.owner===newKey)||S.nicks.some(n=>keyOf(n)===newKey))return renameErr('这个昵称已经有人用了，换一个吧');
+  $('renameOk').disabled=true;
+  try{const b=writeBatch(db);
+    for(const r of S.rows.filter(r=>r.owner===oldKey)){const a=ALL.find(x=>x.id===r.item);if(!a)continue;
+      if(a.single)b.update(doc(db,'claims',a.id),{owner:newKey,uid:S.uid});
+      else{b.delete(doc(db,'claims',a.id+'__'+oldKey));b.set(doc(db,'claims',a.id+'__'+newKey),{uid:S.uid,item:a.id,owner:newKey,ts:serverTimestamp()})}}
+    b.set(doc(collection(db,'log')),{nick:oldNick,verb:'改名为',what:v,ts:serverTimestamp()});
+    await b.commit();
+    NICK=v;try{localStorage.setItem(NICK_KEY,v)}catch(e){}
+    closeRename();enter();note('昵称已改成 '+v);
+  }catch(err){console.error(err);$('renameOk').disabled=false;renameErr('没改成功，刷新一下再试')}
+};
 $('relog').onclick=()=>{try{localStorage.removeItem(NICK_KEY)}catch(e){}NICK='';showGate()};
 if(NICK)enter();else showGate();
 render();
