@@ -114,8 +114,11 @@ button,input{font:inherit;color:inherit}
 .btn.sub:hover{background:var(--g-faint);color:var(--fg)}
 .lnk{color:var(--muted);font-size:13px;text-decoration:none;border-bottom:1px dashed var(--g-dim)}
 .lnk:hover{color:var(--g)}
-.prompt{display:flex;align-items:center;gap:8px;border:1px solid var(--c);padding:6px 10px;background:rgba(0,0,0,.45);width:100%}
+.prompt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;border:1px solid var(--c);padding:6px 10px;background:rgba(0,0,0,.45);width:100%}
 .prompt label{color:var(--c);white-space:nowrap;font-size:13px}
+.item .prompt label{white-space:normal;min-width:0;overflow-wrap:anywhere;line-height:1.5;flex:1 1 100%!important}
+.item{min-width:0}
+.act{min-width:0;max-width:100%}
 .prompt input{flex:1;min-width:0;background:none;border:0;outline:none;font-family:var(--f-mono);font-size:15px;color:#fff;caret-color:var(--g)}
 .err{color:var(--warn);font-size:12px;width:100%}
 .stamp{position:absolute;right:16px;top:16px;font-family:var(--f-big);font-size:22px;letter-spacing:.08em;color:var(--c);border:1px solid var(--c);padding:0 8px;line-height:1.3;transform:rotate(4deg);background:rgba(0,0,0,.5);text-shadow:0 0 8px var(--c)}
@@ -160,7 +163,8 @@ button,input{font:inherit;color:inherit}
 .gate .err{display:block;margin-top:8px}
 .gate .fine{font-family:var(--f-body);font-size:13px;color:var(--muted);margin:14px 0 0}
 @media (max-width:700px){
-  .inv,.freeRow{grid-template-columns:1fr}
+  .inv,.freeRow{grid-template-columns:minmax(0,1fr)}
+  html,body{overflow-x:hidden;max-width:100%}
   .item.center{width:100%}
   .player{text-align:left}.xp{margin-left:0}
   .stamp{position:static;display:inline-block;align-self:flex-start;transform:none}
